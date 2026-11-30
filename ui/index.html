@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08090d">
+  <title>CPU Scheduler Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="app-shell">
+    <main class="main-content" id="workspace">
+      <section class="page-heading">
+        <div>
+          <h1>CPU Scheduler</h1>
+        </div>
+      </section>
+
+      <section class="workspace-grid">
+        <article class="panel config-panel">
+          <div class="panel-heading">
+            <div><span class="step">*</span><h2> Scheduling Algorithms</h2></div>
+          </div>
+          <label class="field-label" for="algorithm">Select Algorithm</label>
+          <div class="select-wrap"><select id="algorithm">
+            <option value="priority_preemptive">Priority Preemptive</option>
+            <option value="priority_rr">Priority Round Robin</option>
+          </select><span class="select-arrow">⌄</span></div>
+          <div class="quantum-field hidden" id="quantum-field">
+            <label class="field-label" for="quantum">Quantum</label>
+            <input id="quantum" type="number" min="1" max="100000" step="1" value="2">
+          </div>
+          <div class="section-divider"></div>
+          <div class="table-heading"><div><span class="step">*</span><h2>Processes</h2></div></div>
+          <div class="table-wrap">
+            <table class="process-table">
+              <thead><tr><th>PROCESS</th><th>ARRIVAL</th><th>BURST</th><th>PRIORITY</th><th></th></tr></thead>
+              <tbody id="process-rows"></tbody>
+            </table>
+          </div>
+          <button class="add-button" id="add-process" type="button"><span>＋</span> Add process</button>
+          <div class="action-row">
+            <button class="button button-primary" id="run-button" type="button"><span class="play-icon">▶</span> Run scheduler</button>
+            <button class="button button-ghost" id="clear-button" type="button">Reset</button>
+          </div>
+        </article>
+
+        <section class="panel results-panel" id="results">
+          <div class="panel-heading">
+            <div><span class="step">*</span><h2>Scheduling results</h2></div>
+            <div class="average-waiting-summary">
+              <span>AVERAGE WAITING TIME</span>
+              <strong id="average-waiting-time">—</strong>
+            </div>
+          </div>
+          <div class="table-wrap results-wrap">
+            <table class="results-table">
+              <thead><tr><th>PROCESS</th><th>ARRIVAL</th><th>BURST</th><th>PRIORITY</th><th>COMPLETION</th><th>TURNAROUND</th><th>WAITING</th></tr></thead>
+              <tbody id="result-rows"><tr class="placeholder-row"><td colspan="7">Your calculated process metrics will appear here.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="panel gantt-panel">
+        <div class="panel-heading">
+          <div><span class="step">*</span><h2>Gantt Chart</h2></div>
+        </div>
+        <div id="gantt-empty" class="empty-state"><div class="empty-graphic"><span>▥</span></div><strong>No execution data yet</strong><p>Run the scheduler to visualize the process timeline.</p></div>
+        <div id="gantt-content" class="gantt-content hidden">
+          <div class="gantt-scroll"><div id="gantt-track" class="gantt-track"></div><div id="gantt-times" class="gantt-times"></div></div>
+          <div class="gantt-legend"><span><i class="legend-process"></i> Process</span><span><i class="legend-idle"></i> CPU Idle</span></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
