@@ -24,19 +24,19 @@
       <section class="workspace-grid">
         <article class="panel config-panel">
           <div class="panel-heading">
-            <div><span class="step">*</span><h2> Scheduling Algorithms</h2></div>
+            <div><span class="step">-</span><h2> Scheduling Algorithms</h2></div>
           </div>
           <label class="field-label" for="algorithm">Select Algorithm</label>
           <div class="select-wrap"><select id="algorithm">
             <option value="priority_preemptive">Priority Preemptive</option>
             <option value="priority_rr">Priority Round Robin</option>
-          </select><span class="select-arrow">⌄</span></div>
+          </select></div>
           <div class="quantum-field hidden" id="quantum-field">
             <label class="field-label" for="quantum">Quantum</label>
             <input id="quantum" type="number" min="1" max="100000" step="1" value="2">
           </div>
           <div class="section-divider"></div>
-          <div class="table-heading"><div><span class="step">*</span><h2>Processes</h2></div></div>
+          <div class="table-heading"><div><span class="step">-</span><h2>Processes</h2></div></div>
           <div class="table-wrap">
             <table class="process-table">
               <thead><tr><th>PROCESS</th><th>ARRIVAL</th><th>BURST</th><th>PRIORITY</th><th></th></tr></thead>
@@ -45,33 +45,33 @@
           </div>
           <button class="add-button" id="add-process" type="button"><span>＋</span> Add process</button>
           <div class="action-row">
-            <button class="button button-primary" id="run-button" type="button"><span class="play-icon">▶</span> Run scheduler</button>
+            <button class="button button-primary" id="run-button" type="button"><span class="play-icon">▶</span>Run</button>
             <button class="button button-ghost" id="clear-button" type="button">Reset</button>
           </div>
         </article>
 
         <section class="panel results-panel" id="results">
           <div class="panel-heading">
-            <div><span class="step">*</span><h2>Scheduling results</h2></div>
-            <div class="average-waiting-summary">
-              <span>AVERAGE WAITING TIME</span>
-              <strong id="average-waiting-time">—</strong>
-            </div>
+            <div><span class="step">-</span><h2>Scheduling Results</h2></div>
           </div>
           <div class="table-wrap results-wrap">
             <table class="results-table">
               <thead><tr><th>PROCESS</th><th>ARRIVAL</th><th>BURST</th><th>PRIORITY</th><th>COMPLETION</th><th>TURNAROUND</th><th>WAITING</th></tr></thead>
-              <tbody id="result-rows"><tr class="placeholder-row"><td colspan="7">Your calculated process metrics will appear here.</td></tr></tbody>
+              <tbody id="result-rows"><tr class="placeholder-row"><td colspan="7">calculated process metrics will appear here.</td></tr></tbody>
             </table>
+          </div>
+          <div class="average-waiting-summary">
+            <span>AVERAGE WAITING TIME</span>
+            <strong id="average-waiting-time">—</strong>
           </div>
         </section>
       </section>
 
       <section class="panel gantt-panel">
         <div class="panel-heading">
-          <div><span class="step">*</span><h2>Gantt Chart</h2></div>
+          <div><span class="step">-</span><h2>Gantt Chart</h2></div>
         </div>
-        <div id="gantt-empty" class="empty-state"><div class="empty-graphic"><span>▥</span></div><strong>No execution data yet</strong><p>Run the scheduler to visualize the process timeline.</p></div>
+        <div id="gantt-empty" class="empty-state"><div class="empty-graphic"><span>▥</span></div><strong>No data yet</strong><p>Run the scheduler to visualize the process timeline.</p></div>
         <div id="gantt-content" class="gantt-content hidden">
           <div class="gantt-scroll"><div id="gantt-track" class="gantt-track"></div><div id="gantt-times" class="gantt-times"></div></div>
           <div class="gantt-legend"><span><i class="legend-process"></i> Process</span><span><i class="legend-idle"></i> CPU Idle</span></div>

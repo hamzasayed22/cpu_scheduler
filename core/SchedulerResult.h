@@ -4,11 +4,10 @@
 #include <vector>
 
 struct GanttSegment {
-    int processId;  // -1 represents CPU Idle
+    int processId;  
     int startTime;
     int endTime;
 };
-
 struct ProcessResult {
     int processId;
     int arrivalTime;
@@ -18,7 +17,6 @@ struct ProcessResult {
     int waitingTime;
     int turnaroundTime;
 };
-
 struct SchedulerResult {
     std::vector<GanttSegment> ganttChart;
     std::vector<ProcessResult> processes;

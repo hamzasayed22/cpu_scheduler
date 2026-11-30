@@ -13,7 +13,7 @@ Run:
     python server.py                 # http://127.0.0.1:8000
     python server.py --port 5000
 
-The Web UI files are served from the ./web folder (index.html, ...).
+The Web UI files are served from the ./ui folder (index.html, ...).
 
 API
 ---
@@ -21,10 +21,12 @@ GET  /api/health
 POST /api/schedule
      {
        "algorithm": "priority_preemptive" | "priority_rr",   (or 1 / 2)
+       "quantum": 2,        (optional, only used by priority_rr, default 2)
        "processes": [ {"arrival": 0, "burst": 5, "priority": 2}, ... ]
      }
      -> {
           "algorithm": "...",
+          "quantum":   2,      (only for priority_rr)
           "gantt":     [ {"processId": 1, "label": "P1", "start": 0, "end": 3}, ... ],
                          (processId -1 / label "IDLE" = CPU idle)
           "processes": [ {"id", "arrival", "burst", "priority",
@@ -49,13 +51,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent
-WEB_DIR = ROOT / "web"
+UI_DIR = ROOT / "ui"
 EXE_NAME = "cpu_scheduler.exe" if os.name == "nt" else "cpu_scheduler"
 
 # ---- input limits (protect the server; raise them if you need to) --------
 MAX_PROCESSES = 1000
 MAX_VALUE = 100_000          # arrival / burst / |priority|
 MAX_TOTAL_BURST = 200_000    # keeps the Gantt chart a sensible size
+DEFAULT_QUANTUM = 2
 MAX_BODY_BYTES = 1_000_000
 RUN_TIMEOUT_SECONDS = 10
 
@@ -155,7 +158,7 @@ def _field(proc, names):
 
 
 def parse_request(data):
-    """Validate the request body. Returns (part, [(arrival, burst, priority)])."""
+    """Validate the request body. Returns (part, quantum, process rows)."""
     if not isinstance(data, dict):
         raise InputError("Request body must be a JSON object.")
 
@@ -163,6 +166,12 @@ def parse_request(data):
     if key not in ALGORITHMS:
         raise InputError("'algorithm' must be 'priority_preemptive' or 'priority_rr'.")
     part = ALGORITHMS[key]
+
+    quantum = DEFAULT_QUANTUM
+    if data.get("quantum") not in (None, ""):
+        quantum = _to_int(data["quantum"], "quantum", "Request")
+        if quantum < 1 or quantum > MAX_VALUE:
+            raise InputError(f"'quantum' must be between 1 and {MAX_VALUE}.")
 
     processes = data.get("processes")
     if not isinstance(processes, list) or not processes:
@@ -195,12 +204,12 @@ def parse_request(data):
     if total > MAX_TOTAL_BURST:
         raise InputError(f"Total burst time is too large (maximum {MAX_TOTAL_BURST}).")
 
-    return part, rows
+    return part, quantum, rows
 
 
-def run_scheduler(binary, part, rows):
+def run_scheduler(binary, part, quantum, rows):
     """Send the problem to the C++ core and return its JSON answer."""
-    stdin_text = f"{part} {len(rows)}\n" + "\n".join(
+    stdin_text = f"{part} {len(rows)} {quantum}\n" + "\n".join(
         f"{a} {b} {p}" for a, b, p in rows
     ) + "\n"
 
@@ -290,8 +299,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(400, "Request body is not valid JSON.")
 
         try:
-            part, rows = parse_request(data)
-            answer = run_scheduler(self.binary, part, rows)
+            part, quantum, rows = parse_request(data)
+            answer = run_scheduler(self.binary, part, quantum, rows)
         except InputError as e:
             return self._error(400, str(e))
         except Exception as e:  # noqa: BLE001 - report anything else as 500
@@ -303,9 +312,9 @@ class Handler(BaseHTTPRequestHandler):
         if url_path in ("", "/"):
             url_path = "/index.html"
 
-        target = (WEB_DIR / url_path.lstrip("/")).resolve()
-        # Block path traversal (../) outside the web folder.
-        if WEB_DIR.resolve() not in target.parents and target != WEB_DIR.resolve():
+        target = (UI_DIR / url_path.lstrip("/")).resolve()
+        # Block path traversal (../) outside the UI folder.
+        if UI_DIR.resolve() not in target.parents and target != UI_DIR.resolve():
             return self._error(403, "Forbidden.")
 
         if not target.is_file():
@@ -313,8 +322,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(
                     200,
                     "<h3>CPU Scheduler API is running.</h3>"
-                    "<p>Put the web UI in the <code>web/</code> folder "
-                    "(web/index.html). API: <code>POST /api/schedule</code></p>",
+                    "<p>Put the web UI in the <code>ui/</code> folder "
+                    "(ui/index.html). API: <code>POST /api/schedule</code></p>",
                     "text/html; charset=utf-8",
                 )
             return self._error(404, "Not found.")
@@ -340,7 +349,7 @@ def main():
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"C++ core : {Handler.binary}")
-    print(f"Web UI   : http://{args.host}:{args.port}/   (files from {WEB_DIR})")
+    print(f"Web UI   : http://{args.host}:{args.port}/   (files from {UI_DIR})")
     print("Press Ctrl+C to stop.")
     try:
         server.serve_forever()

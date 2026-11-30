@@ -1,28 +1,29 @@
 #include "PriorityRoundRobin.h"
-
 #include <map>
 #include <deque>
 #include <algorithm>
+#include <stdexcept>
 
 SchedulerResult PriorityRoundRobin::schedule(
-    const std::vector<Process>& inputProcesses) {
+    const std::vector<Process>& inputProcesses, int quantum) {
 
     SchedulerResult result;
 
     if (inputProcesses.empty())
         return result;
 
+    if (quantum <= 0)
+        throw std::invalid_argument("Time quantum must be positive.");
+
     std::vector<Process> processes = inputProcesses;
 
     int n = processes.size();
     int completed = 0;
     int currentTime = 0;
-
-    // Each priority has its own Round Robin queue.
     std::map<int, std::deque<int>> readyQueues;
 
     int currentProcess = -1;
-    int remainingQuantum = TIME_QUANTUM;
+    int remainingQuantum = quantum;
 
     auto addSegment = [&](int processId, int start, int end) {
 
@@ -38,8 +39,6 @@ SchedulerResult PriorityRoundRobin::schedule(
     };
 
     while (completed < n) {
-
-        // Add newly arrived processes.
         for (int i = 0; i < n; i++) {
 
             if (processes[i].arrivalTime == currentTime) {
@@ -47,24 +46,18 @@ SchedulerResult PriorityRoundRobin::schedule(
                 readyQueues[processes[i].priority].push_back(i);
             }
         }
-
-        // Check if a higher-priority process has arrived.
         if (currentProcess != -1 && !readyQueues.empty()) {
 
             int highestReadyPriority = readyQueues.begin()->first;
 
             if (highestReadyPriority <
                 processes[currentProcess].priority) {
-
-                // Preempt the current process.
                 readyQueues[processes[currentProcess].priority]
                     .push_front(currentProcess);
 
                 currentProcess = -1;
             }
         }
-
-        // Select the next process if the CPU is free.
         if (currentProcess == -1) {
 
             if (readyQueues.empty()) {
@@ -80,18 +73,12 @@ SchedulerResult PriorityRoundRobin::schedule(
             currentProcess = it->second.front();
 
             it->second.pop_front();
-
-            // Remove empty priority queues.
             if (it->second.empty()) {
                 readyQueues.erase(it);
             }
 
-            // Start a fresh quantum only when selecting a process
-            // from the ready queue.
-            remainingQuantum = TIME_QUANTUM;
+            remainingQuantum = quantum;
         }
-
-        // Execute for one time unit.
         processes[currentProcess].remainingTime--;
 
         remainingQuantum--;
@@ -101,10 +88,7 @@ SchedulerResult PriorityRoundRobin::schedule(
             currentTime,
             currentTime + 1
         );
-
         currentTime++;
-
-        // Process completed.
         if (processes[currentProcess].remainingTime == 0) {
 
             processes[currentProcess].completionTime = currentTime;
@@ -113,8 +97,6 @@ SchedulerResult PriorityRoundRobin::schedule(
 
             currentProcess = -1;
         }
-
-        // Time quantum expired.
         else if (remainingQuantum == 0) {
 
             readyQueues[processes[currentProcess].priority]
@@ -123,8 +105,6 @@ SchedulerResult PriorityRoundRobin::schedule(
             currentProcess = -1;
         }
     }
-
-    // Calculate waiting and turnaround times.
     double totalWaitingTime = 0;
 
     for (const Process& p : processes) {

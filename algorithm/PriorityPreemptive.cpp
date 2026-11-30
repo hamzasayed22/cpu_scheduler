@@ -1,5 +1,4 @@
 #include "PriorityPreemptive.h"
-
 #include <algorithm>
 #include <climits>
 
@@ -35,7 +34,6 @@ SchedulerResult PriorityPreemptive::schedule(
         int selected = -1;
         int highestPriority = INT_MAX;
 
-        // Find the highest-priority available process.
         for (int i = 0; i < n; i++) {
 
             if (processes[i].remainingTime <= 0 ||
@@ -49,8 +47,6 @@ SchedulerResult PriorityPreemptive::schedule(
             }
             else if (processes[i].priority == highestPriority &&
                      selected != -1) {
-
-                // FCFS when priorities are equal.
                 if (processes[i].arrivalTime <
                     processes[selected].arrivalTime) {
 
@@ -58,8 +54,6 @@ SchedulerResult PriorityPreemptive::schedule(
                 }
             }
         }
-
-        // CPU is idle.
         if (selected == -1) {
 
             addSegment(-1, currentTime, currentTime + 1);
@@ -67,8 +61,6 @@ SchedulerResult PriorityPreemptive::schedule(
             currentTime++;
             continue;
         }
-
-        // Execute the selected process for one time unit.
         processes[selected].remainingTime--;
 
         addSegment(
@@ -78,8 +70,6 @@ SchedulerResult PriorityPreemptive::schedule(
         );
 
         currentTime++;
-
-        // Check whether the process has completed.
         if (processes[selected].remainingTime == 0) {
 
             processes[selected].completionTime = currentTime;
@@ -88,7 +78,6 @@ SchedulerResult PriorityPreemptive::schedule(
         }
     }
 
-    // Calculate waiting and turnaround times.
     double totalWaitingTime = 0;
 
     for (const Process& p : processes) {

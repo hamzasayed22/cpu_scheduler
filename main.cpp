@@ -1,16 +1,3 @@
-// CPU Scheduler core.
-//
-//   Part 1: Priority Preemptive
-//   Part 2: Priority + Round Robin (time quantum = 2)
-//
-// Two ways to run it:
-//   cpu_scheduler           Interactive console mode (asks for the part first).
-//   cpu_scheduler --json    Non-interactive mode used by server.py:
-//                             stdin : "<part> <n>" then n lines "arrival burst priority"
-//                             stdout: one JSON object (or {"error": "..."} with exit code 1)
-//
-// Convention: a LOWER priority number means a HIGHER priority.
-
 #include <algorithm>
 #include <climits>
 #include <iomanip>
@@ -26,28 +13,19 @@
 #include "core/SchedulerResult.h"
 
 namespace {
-
 constexpr int PART_PREEMPTIVE = 1;
 constexpr int PART_ROUND_ROBIN = 2;
-
-// Safety limit: the Gantt chart grows with the total burst time
-// (Round Robin creates one segment per quantum), so refuse absurd inputs.
 constexpr long long MAX_TOTAL_BURST = 1000000;
-
-// ---------------------------------------------------------------- helpers
-
-std::string partName(int part) {
+std::string partName(int part, int quantum) {
     return part == PART_PREEMPTIVE
                ? "Priority Preemptive"
                : "Priority Round Robin (Quantum = " +
-                     std::to_string(PriorityRoundRobin::TIME_QUANTUM) + ")";
+                     std::to_string(quantum) + ")";
 }
 
 std::string segmentLabel(int processId) {
     return processId == -1 ? "IDLE" : "P" + std::to_string(processId);
 }
-
-// Checks the input before it reaches the algorithms.
 void validateProcesses(const std::vector<Process>& processes) {
     if (processes.empty())
         throw std::invalid_argument("At least one process is required.");
@@ -70,22 +48,19 @@ void validateProcesses(const std::vector<Process>& processes) {
         throw std::invalid_argument(
             "Total burst time is too large (maximum " +
             std::to_string(MAX_TOTAL_BURST) + ").");
-
-    // All times are stored in int, so make sure the timeline cannot overflow.
     if (lastArrival + total > INT_MAX)
         throw std::invalid_argument(
             "Times are too large (the schedule would overflow).");
 }
 
-SchedulerResult runPart(int part, const std::vector<Process>& processes) {
+SchedulerResult runPart(int part, const std::vector<Process>& processes,
+                        int quantum) {
     validateProcesses(processes);
 
     return part == PART_PREEMPTIVE
                ? PriorityPreemptive::schedule(processes)
-               : PriorityRoundRobin::schedule(processes);
+               : PriorityRoundRobin::schedule(processes, quantum);
 }
-
-// ------------------------------------------------------ console output
 
 void printGantt(const std::vector<GanttSegment>& chart) {
     const size_t maxLineWidth = 100;
@@ -171,10 +146,6 @@ void printResults(const SchedulerResult& result) {
               << std::setprecision(2) << result.averageWaitingTime << "\n";
 }
 
-// ---------------------------------------------------- interactive mode
-
-// Reads one integer in [low, high]. Re-asks on invalid input.
-// Returns false if the input stream ends.
 bool readInt(const std::string& prompt, long long low, long long high,
              int& out) {
     while (true) {
@@ -233,9 +204,12 @@ int runInteractive() {
         }
 
         try {
-            SchedulerResult result = runPart(part, processes);
+            SchedulerResult result = runPart(
+                part, processes, PriorityRoundRobin::TIME_QUANTUM);
 
-            std::cout << "\n--- " << partName(part) << " ---\n";
+            std::cout << "\n--- "
+                      << partName(part, PriorityRoundRobin::TIME_QUANTUM)
+                      << " ---\n";
             printResults(result);
         } catch (const std::exception& e) {
             std::cout << "\nError: " << e.what() << "\n";
@@ -248,9 +222,6 @@ int runInteractive() {
             return 0;
     }
 }
-
-// ----------------------------------------------------------- JSON mode
-
 std::string jsonEscape(const std::string& text) {
     std::string out;
     for (char c : text) {
@@ -266,11 +237,13 @@ std::string jsonEscape(const std::string& text) {
     return out;
 }
 
-void printJson(int part, const SchedulerResult& result) {
+void printJson(int part, int quantum, const SchedulerResult& result) {
     std::ostringstream out;
 
-    out << "{\"algorithm\":\"" << jsonEscape(partName(part)) << "\","
-        << "\"gantt\":[";
+    out << "{\"algorithm\":\"" << jsonEscape(partName(part, quantum)) << "\",";
+    if (part == PART_ROUND_ROBIN)
+        out << "\"quantum\":" << quantum << ",";
+    out << "\"gantt\":[";
 
     for (size_t i = 0; i < result.ganttChart.size(); i++) {
         const GanttSegment& s = result.ganttChart[i];
@@ -304,10 +277,19 @@ void printJson(int part, const SchedulerResult& result) {
 int runJson() {
     try {
         long long part, n;
+        long long quantum = PriorityRoundRobin::TIME_QUANTUM;
+        std::string header;
+        std::getline(std::cin, header);
+        std::istringstream headerStream(header);
 
-        if (!(std::cin >> part >> n))
+        if (!(headerStream >> part >> n))
             throw std::invalid_argument(
-                "Malformed input: expected '<part> <count>'.");
+                "Malformed input: expected '<part> <count> [quantum]'.");
+
+        if (headerStream >> quantum &&
+            (quantum <= 0 || quantum > INT_MAX))
+            throw std::invalid_argument(
+                "Quantum must be a positive integer.");
 
         if (part != PART_PREEMPTIVE && part != PART_ROUND_ROBIN)
             throw std::invalid_argument("Part must be 1 or 2.");
@@ -337,8 +319,9 @@ int runJson() {
                                    static_cast<int>(priority));
         }
 
-        printJson(static_cast<int>(part),
-                  runPart(static_cast<int>(part), processes));
+        printJson(static_cast<int>(part), static_cast<int>(quantum),
+                  runPart(static_cast<int>(part), processes,
+                          static_cast<int>(quantum)));
         return 0;
 
     } catch (const std::exception& e) {
@@ -347,7 +330,7 @@ int runJson() {
     }
 }
 
-}  // namespace
+}
 
 int main(int argc, char* argv[]) {
     for (int i = 1; i < argc; i++) {

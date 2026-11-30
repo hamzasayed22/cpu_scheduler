@@ -1,8 +1,5 @@
 #ifndef PROCESS_H
 #define PROCESS_H
-
-#include <string>
-
 struct Process {
     int id;
     int arrivalTime;
@@ -10,7 +7,6 @@ struct Process {
     int priority;
 
     int remainingTime;
-    int waitingTime;
     int completionTime;
 
     Process(int id, int arrival, int burst, int priority)
@@ -19,7 +15,6 @@ struct Process {
           burstTime(burst),
           priority(priority),
           remainingTime(burst),
-          waitingTime(0),
           completionTime(0) {}
 };
 
