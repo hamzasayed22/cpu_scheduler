@@ -7,7 +7,7 @@ A CPU scheduling simulator built to implement and visualize **Priority Preemptiv
 Developed by:
 - Hamza Sayed
 - Marwan Ahmed Maadawy
-- Abdelrahman Mohamed Abdelkader
+- Abdel Rahman Mohamed Abdel kader
 
 Computer Science Students at Modern Academy
 
